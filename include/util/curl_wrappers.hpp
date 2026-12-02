@@ -23,4 +23,13 @@ struct CurlSlist {
     operator curl_slist*() { return list; }
 };
 
+// Require a trusted certificate chain and a matching hostname. On the Switch,
+// curl's libnx TLS backend maps these to the console's PeerCa and HostName
+// checks against its built-in trust store, so no CA bundle is needed.
+// Set explicitly so no later default change or copied snippet weakens them.
+inline void curlRequireVerifiedTls(CURL* curl) {
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 2L);
+}
+
 #endif // AKIRA_CURL_WRAPPERS_HPP
