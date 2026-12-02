@@ -839,6 +839,18 @@ void SettingsTab::initAuthSection() {
         "akira/settings/companion_port_hint"_i18n
     );
 
+    companionPairingKeyInput->init(
+        "akira/settings/companion_pairing_key"_i18n,
+        settings->getCompanionPairingKey(),
+        [this](std::string text) {
+            settings->setCompanionPairingKey(text);
+            settings->writeFile();
+            brls::Logger::info("Companion pairing key updated");
+        },
+        "akira/settings/companion_pairing_key_placeholder"_i18n,
+        "akira/settings/companion_pairing_key_hint"_i18n
+    );
+
     fetchPsnBtn->setStyle(&BUTTONSTYLE_GREEN);
     fetchPsnBtn->setBackgroundColor(nvgRGBA(74, 222, 128, 255));
 

@@ -1,8 +1,10 @@
 package server
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"akira-companion/internal/i18n"
 )
@@ -66,6 +68,12 @@ func (s *Server) handleToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !s.authorized(r) {
+		w.Header().Set("WWW-Authenticate", "Bearer")
+		http.Error(w, i18n.T("server.err_unauthorized"), http.StatusUnauthorized)
+		return
+	}
+
 	tokenInfo := s.state.GetTokenInfo()
 	if !tokenInfo.HasAccessToken {
 		http.Error(w, i18n.T("server.err_no_token"), http.StatusNotFound)
@@ -79,6 +87,21 @@ func (s *Server) handleToken(w http.ResponseWriter, r *http.Request) {
 		ExpiresAt:    tokenInfo.ExpiresAt,
 		IsExpired:    tokenInfo.IsExpired,
 	})
+}
+
+// authorized reports whether the request carries the pairing key as a Bearer token.
+// It fails closed when no pairing key is configured.
+func (s *Server) authorized(r *http.Request) bool {
+	key := s.state.GetPairingKey()
+	if key == "" {
+		return false
+	}
+	auth := r.Header.Get("Authorization")
+	const prefix = "Bearer "
+	if len(auth) <= len(prefix) || !strings.EqualFold(auth[:len(prefix)], prefix) {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(auth[len(prefix):]), []byte(key)) == 1
 }
 
 type AccountResponse struct {

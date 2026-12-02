@@ -148,6 +148,10 @@ func (m ServerModel) View() string {
 		b.WriteString(i18n.Tf("server.token_expires_label", map[string]interface{}{"Expiry": expiryStr}) + "\n")
 	}
 
+	if key, err := m.state.EnsurePairingKey(); err == nil {
+		b.WriteString(i18n.Tf("server.pairing_key_label", map[string]interface{}{"Key": SuccessStyle.Render(key)}) + "\n")
+	}
+
 	b.WriteString("\n")
 
 	b.WriteString(i18n.T("server.http_title") + "\n")

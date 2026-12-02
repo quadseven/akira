@@ -613,6 +613,12 @@
                 marginLeft="15"
                 marginRight="15"/>
 
+            <brls:InputCell
+                id="settings/companionPairingKey"
+                title="@i18n/akira/settings/companion_pairing_key"
+                marginLeft="15"
+                marginRight="15"/>
+
             <brls:Button
                 id="settings/fetchPsnBtn"
                 text="@i18n/akira/settings/fetch_psn_btn"

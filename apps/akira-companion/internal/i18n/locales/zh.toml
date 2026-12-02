@@ -235,6 +235,12 @@ other = "DUID 未配置"
 [server.err_no_token]
 other = "没有可用的访问令牌"
 
+[server.err_unauthorized]
+other = "缺少或无效的配对密钥"
+
+[server.pairing_key_label]
+other = "配对密钥（在 Switch 上输入）：{{.Key}}"
+
 [server.err_no_account]
 other = "账号信息不可用"
 

@@ -422,7 +422,23 @@ void DiscoveryManager::fetchCompanionCredentials(
     response_data.clear();
     curl_easy_setopt(curl, CURLOPT_URL, tokenUrl.c_str());
 
+    std::string pairingKey = SettingsManager::getInstance()->getCompanionPairingKey();
+    struct curl_slist* authHeaders = nullptr;
+    if (!pairingKey.empty())
+    {
+        std::string authHeader = "Authorization: Bearer " + pairingKey;
+        authHeaders = curl_slist_append(authHeaders, authHeader.c_str());
+        curl_easy_setopt(curl, CURLOPT_HTTPHEADER, authHeaders);
+    }
+
     res = curl_easy_perform(curl);
+
+    // Only the token request carries the pairing key.
+    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, nullptr);
+    if (authHeaders)
+    {
+        curl_slist_free_all(authHeaders);
+    }
 
     if (res != CURLE_OK)
     {
@@ -431,6 +447,11 @@ void DiscoveryManager::fetchCompanionCredentials(
     }
 
     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http_code);
+    if (http_code == 401)
+    {
+        onError("Token fetch unauthorized: check the companion pairing key");
+        return;
+    }
     if (http_code != 200)
     {
         onError(std::format("Token fetch HTTP error: {}", http_code));

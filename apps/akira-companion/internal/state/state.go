@@ -1,6 +1,8 @@
 package state
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -34,12 +36,13 @@ type AccountInfo struct {
 type AppState struct {
 	mu sync.RWMutex
 
-	DUID     string       `json:"duid,omitempty"`
-	Seed     string       `json:"seed,omitempty"`
-	Npsso    string       `json:"npsso,omitempty"`
-	Tokens   *Tokens      `json:"tokens,omitempty"`
-	Account  *AccountInfo `json:"account,omitempty"`
-	filePath string       `json:"-"`
+	DUID       string       `json:"duid,omitempty"`
+	Seed       string       `json:"seed,omitempty"`
+	Npsso      string       `json:"npsso,omitempty"`
+	PairingKey string       `json:"pairing_key,omitempty"`
+	Tokens     *Tokens      `json:"tokens,omitempty"`
+	Account    *AccountInfo `json:"account,omitempty"`
+	filePath   string       `json:"-"`
 }
 
 func NewAppState() *AppState {
@@ -92,6 +95,31 @@ func (s *AppState) Clear() {
 	s.Npsso = ""
 	s.Tokens = nil
 	s.Account = nil
+}
+
+// EnsurePairingKey returns the pairing key, generating and saving one if none exists.
+func (s *AppState) EnsurePairingKey() (string, error) {
+	s.mu.Lock()
+	if s.PairingKey != "" {
+		key := s.PairingKey
+		s.mu.Unlock()
+		return key, nil
+	}
+	buf := make([]byte, 16)
+	if _, err := rand.Read(buf); err != nil {
+		s.mu.Unlock()
+		return "", err
+	}
+	s.PairingKey = hex.EncodeToString(buf)
+	key := s.PairingKey
+	s.mu.Unlock()
+	return key, s.Save()
+}
+
+func (s *AppState) GetPairingKey() string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.PairingKey
 }
 
 func (s *AppState) SetNpsso(npsso string) {

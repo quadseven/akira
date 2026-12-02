@@ -49,6 +49,7 @@ private:
     BRLS_BIND(brls::InputCell, psnAccountIdInput, "settings/psnAccountId");
     BRLS_BIND(brls::InputCell, companionHostInput, "settings/companionHost");
     BRLS_BIND(brls::InputCell, companionPortInput, "settings/companionPort");
+    BRLS_BIND(brls::InputCell, companionPairingKeyInput, "settings/companionPairingKey");
     BRLS_BIND(brls::Button, fetchPsnBtn, "settings/fetchPsnBtn");
     BRLS_BIND(brls::Button, refreshTokenBtn, "settings/refreshTokenBtn");
     BRLS_BIND(brls::Button, clearPsnBtn, "settings/clearPsnBtn");

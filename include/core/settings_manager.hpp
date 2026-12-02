@@ -109,6 +109,7 @@ private:
     // Companion server settings
     std::string companionHost;
     int companionPort = 8080;
+    std::string companionPairingKey;
 
     ButtonMapping buttonMapping;
 
@@ -237,6 +238,8 @@ public:
     void setCompanionHost(const std::string& host);
     int getCompanionPort() const;
     void setCompanionPort(int port);
+    std::string getCompanionPairingKey() const;
+    void setCompanionPairingKey(const std::string& key);
 
     GyroSource getGyroSource() const;
     void setGyroSource(GyroSource source);

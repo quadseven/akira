@@ -235,6 +235,12 @@ other = "DUID not configured"
 [server.err_no_token]
 other = "No access token available"
 
+[server.err_unauthorized]
+other = "Missing or invalid pairing key"
+
+[server.pairing_key_label]
+other = "Pairing key (enter on Switch): {{.Key}}"
+
 [server.err_no_account]
 other = "Account information not available"
 

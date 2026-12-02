@@ -361,6 +361,8 @@ void SettingsManager::parseTomlFile() {
             companionHost = *val;
         if (auto val = config["companion_port"].value<int64_t>())
             companionPort = static_cast<int>(*val);
+        if (auto val = config["companion_pairing_key"].value<std::string>())
+            companionPairingKey = *val;
         if (auto val = config["local_video_bitrate"].value<int64_t>())
             localVideoBitrate = static_cast<int>(*val);
         else
@@ -665,6 +667,8 @@ int SettingsManager::writeFile() {
     if (!companionHost.empty())
         config.insert("companion_host", companionHost);
     config.insert("companion_port", companionPort);
+    if (!companionPairingKey.empty())
+        config.insert("companion_pairing_key", companionPairingKey);
     if (holepunchRetry)
         config.insert("holepunch_retry", holepunchRetry);
     config.insert("port_guessing", portGuessing);
@@ -1238,6 +1242,14 @@ void SettingsManager::setCompanionHost(const std::string& host) {
 
 int SettingsManager::getCompanionPort() const {
     return companionPort;
+}
+
+std::string SettingsManager::getCompanionPairingKey() const {
+    return companionPairingKey;
+}
+
+void SettingsManager::setCompanionPairingKey(const std::string& key) {
+    companionPairingKey = key;
 }
 
 void SettingsManager::setCompanionPort(int port) {
