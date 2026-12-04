@@ -38,6 +38,7 @@ type AppState struct {
 	Seed     string       `json:"seed,omitempty"`
 	Npsso    string       `json:"npsso,omitempty"`
 	Tokens   *Tokens      `json:"tokens,omitempty"`
+	MobileTokens *Tokens  `json:"psn_mobile_sso,omitempty"`
 	Account  *AccountInfo `json:"account,omitempty"`
 	filePath string       `json:"-"`
 }
@@ -68,14 +69,30 @@ func (s *AppState) Load() error {
 		return err
 	}
 
-	return json.Unmarshal(data, s)
+	if err := json.Unmarshal(data, s); err != nil {
+		return err
+	}
+
+	s.Npsso = ""
+	s.Tokens = nil
+	s.MobileTokens = nil
+	s.Account = nil
+	return nil
 }
 
 func (s *AppState) Save() error {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	data, err := json.MarshalIndent(s, "", "  ")
+	persist := struct {
+		DUID string `json:"duid,omitempty"`
+		Seed string `json:"seed,omitempty"`
+	}{
+		DUID: s.DUID,
+		Seed: s.Seed,
+	}
+
+	data, err := json.MarshalIndent(persist, "", "  ")
 	if err != nil {
 		return err
 	}
@@ -91,6 +108,17 @@ func (s *AppState) Clear() {
 	s.Seed = ""
 	s.Npsso = ""
 	s.Tokens = nil
+	s.MobileTokens = nil
+	s.Account = nil
+}
+
+func (s *AppState) ClearSession() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.Npsso = ""
+	s.Tokens = nil
+	s.MobileTokens = nil
 	s.Account = nil
 }
 
@@ -135,6 +163,21 @@ func (s *AppState) SetTokens(tokens *Tokens) {
 	defer s.mu.Unlock()
 	tokens.ObtainedAt = time.Now().Unix()
 	s.Tokens = tokens
+}
+
+func (s *AppState) SetMobileTokens(tokens *Tokens) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if tokens != nil {
+		tokens.ObtainedAt = time.Now().Unix()
+	}
+	s.MobileTokens = tokens
+}
+
+func (s *AppState) GetMobileTokens() *Tokens {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.MobileTokens
 }
 
 func (s *AppState) GetAccessToken() string {

@@ -1,13 +1,21 @@
 name: CI
 
 on:
+  push:
+    branches: ['**']
+    paths-ignore:
+      - '**.md'
   pull_request:
-    branches: [master]
+    branches: [master, 'release/**']
 
 permissions: read-all
 
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  build-nx:
     runs-on: ubuntu-latest
 
     steps:
@@ -21,35 +29,12 @@ jobs:
           fetch-depth: 0
           submodules: recursive
 
-      - name: Detect builder image changes
-        id: builder
+      - name: Stamp the version
         run: |
-          BASE_SHA=${{ github.event.pull_request.base.sha }}
-          HEAD_SHA=${{ github.event.pull_request.head.sha }}
-          MATCHES=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -E '^(Dockerfile|library/(ffmpeg|uam)(/|$))' || true)
-
-          if [ -n "$MATCHES" ]; then
-            IMAGE_TAG="akira-builder:pr-${{ github.event.pull_request.number }}-${{ steps.sha.outputs.short }}"
-            echo "rebuild=true" >> "$GITHUB_OUTPUT"
-            echo "image=$IMAGE_TAG" >> "$GITHUB_OUTPUT"
-            {
-              echo "changed_files<<EOF"
-              echo "$MATCHES"
-              echo "EOF"
-            } >> "$GITHUB_OUTPUT"
-          else
-            echo "rebuild=false" >> "$GITHUB_OUTPUT"
-            echo "image=ghcr.io/${{ github.repository_owner }}/akira-builder:latest" >> "$GITHUB_OUTPUT"
+          echo "BUILD_CHANNEL=dev" >> "$GITHUB_ENV"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "VERSION_PRERELEASE=pr${{ github.event.pull_request.number }}" >> "$GITHUB_ENV"
           fi
-
-      - name: Stamp PR version
-        run: |
-          SHORT_SHA=${GITHUB_SHA::7}
-          PR_NUM=${{ github.event.pull_request.number }}
-          MAJOR=$(grep 'set(VERSION_MAJOR' CMakeLists.txt | sed 's/.*"\(.*\)".*/\1/')
-          MINOR=$(grep 'set(VERSION_MINOR' CMakeLists.txt | sed 's/.*"\(.*\)".*/\1/')
-          sed -i "s/set(VERSION_REVISION \".*\")/set(VERSION_REVISION \"pr${PR_NUM}-${SHORT_SHA}\")/" CMakeLists.txt
-          sed -i "s/text=\"Akira v[^\"]*\"/text=\"Akira v${MAJOR}.${MINOR}-pr${PR_NUM}-${SHORT_SHA}\"/" resources/xml/tabs/settings.xml
 
       - name: Log in to Container Registry
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
@@ -58,55 +43,76 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Rebuild builder image for this PR
-        if: steps.builder.outputs.rebuild == 'true'
-        run: |
-          echo "Rebuilding builder image because these files changed:"
-          printf '%s\n' "${{ steps.builder.outputs.changed_files }}"
-          docker build -t "${{ steps.builder.outputs.image }}" .
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Name the builder image
+        id: image
+        run: echo "tag=$(make -s image-tag-nx)" >> "$GITHUB_OUTPUT"
+
+      - name: Build the builder image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: docker/nx/Dockerfile
+          load: true
+          tags: ${{ steps.image.outputs.tag }}
+          cache-from: type=gha,scope=nx
+          cache-to: type=gha,mode=max,scope=nx
 
       - name: Build Akira
-        run: |
-          docker run --rm \
-            -v "${{ github.workspace }}:/build" \
-            -w /build \
-            "${{ steps.builder.outputs.image }}" \
-            bash -c "
-              set -e
-              git config --global --add safe.directory /build
-              git config --global --add safe.directory /build/library/borealis
-              git config --global --add safe.directory /build/library/chiaki-ng
-              git config --global --add safe.directory /build/library/curl-libnx
-              chmod +x /build/scripts/build-docker.sh
-              /build/scripts/build-docker.sh
-            "
+        run: make build-arisa-nx CLOUD=false
 
       - name: Upload NRO artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: akira-nro-${{ steps.sha.outputs.short }}
-          path: build/akira.nro
+          name: akira-nx-nro-${{ steps.sha.outputs.short }}
+          path: build/arisa-nx/akira.nro
 
       - name: Upload ELF artifact (debug symbols)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: akira-elf-${{ steps.sha.outputs.short }}
-          path: build/akira.elf
+          name: akira-nx-elf-${{ steps.sha.outputs.short }}
+          path: build/arisa-nx/akira.elf
 
-  host-tls-test:
+  build-ounce:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Set short SHA
+        id: sha
+        run: echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          fetch-depth: 0
+          submodules: true
 
-      - name: Install libcurl
-        run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
+      - name: Stamp the version
+        run: |
+          echo "BUILD_CHANNEL=dev" >> "$GITHUB_ENV"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "VERSION_PRERELEASE=pr${{ github.event.pull_request.number }}" >> "$GITHUB_ENV"
+          fi
 
-      - name: Run TLS verification test
-        run: bash tests/tls/run.sh
+      - name: Build akira
+        run: make build-arisa-ounce CLOUD=false
+
+      - name: Upload NRO artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: akira-ounce-nro-${{ steps.sha.outputs.short }}
+          path: build/arisa-ounce/akira.nro
+
+      - name: Upload ELF artifact (debug symbols)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: akira-ounce-elf-${{ steps.sha.outputs.short }}
+          path: build/arisa-ounce/akira.elf
 
   build-companion:
+    if: github.repository == 'chiaki-ng/akira'
     strategy:
       matrix:
         include:
@@ -135,6 +141,19 @@ jobs:
           go-version: '1.25'
           cache-dependency-path: apps/akira-companion/go.sum
 
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: apps/akira-companion/frontend/package-lock.json
+
+      - name: Build companion frontend
+        working-directory: apps/akira-companion/frontend
+        run: |
+          npm ci
+          npm run build
+
       - name: Build companion app
         working-directory: apps/akira-companion
         env:
@@ -154,7 +173,8 @@ jobs:
           path: apps/akira-companion/${{ matrix.artifact }}
 
   comment:
-    needs: [build, build-companion]
+    if: github.event_name == 'pull_request' && !cancelled() && !failure()
+    needs: [build-nx, build-ounce, build-companion]
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -173,11 +193,15 @@ jobs:
               ``,
               `| Artifact | Description |`,
               `|----------|-------------|`,
-              `| \`akira-nro-${sha}\` | NRO for Switch |`,
-              `| \`akira-elf-${sha}\` | ELF with debug symbols |`,
-              `| \`akira-companion-linux-amd64-${sha}\` | Companion (Linux) |`,
-              `| \`akira-companion-darwin-arm64-${sha}\` | Companion (macOS) |`,
-              `| \`akira-companion-windows-amd64.exe-${sha}\` | Companion (Windows) |`,
+              `| \`akira-nx-nro-${sha}\` | NRO for Switch |`,
+              `| \`akira-nx-elf-${sha}\` | ELF with debug symbols for Switch |`,
+              `| \`akira-ounce-nro-${sha}\` | NRO for Switch 2 |`,
+              `| \`akira-ounce-elf-${sha}\` | ELF with debug symbols for Switch 2 |`,
+              ...('${{ needs.build-companion.result }}' === 'success' ? [
+                `| \`akira-companion-linux-amd64-${sha}\` | Companion (Linux) |`,
+                `| \`akira-companion-darwin-arm64-${sha}\` | Companion (macOS) |`,
+                `| \`akira-companion-windows-amd64.exe-${sha}\` | Companion (Windows) |`,
+              ] : []),
             ].join('\n');
 
             // Find existing bot comment to update instead of spamming

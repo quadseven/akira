@@ -1,0 +1,47 @@
+{
+  "settings/unlockBitrateMax": {
+    "title": "解锁最大码率",
+    "body": "提高各分辨率可选的码率范围。此设置不会强制主机提供所选码率。",
+    "image": ""
+  },
+  "settings/ipcStats": {
+    "title": "IPC 统计",
+    "body": "通过 Akira 的 IPC 服务提供实时串流统计，供外部叠加层和调试工具使用。",
+    "image": ""
+  },
+  "settings/portGuessing": {
+    "title": "端口猜测",
+    "body": "探测额外端口以改善严格网络下的 NAT 穿透。",
+    "image": ""
+  },
+  "settings/portGuessingCount": {
+    "title": "端口猜测数量",
+    "body": "要探测的候选端口数量。",
+    "image": ""
+  },
+  "settings/portGuessingSocks": {
+    "title": "探测套接字数",
+    "body": "探测时打开的套接字数量。",
+    "image": ""
+  },
+  "settings/autoReconnect": {
+    "title": "自动重连",
+    "body": "Akira 重新获得焦点时，询问是否重连已断开的直接远程游玩会话。云串流会话不适用。",
+    "image": ""
+  },
+  "settings/hideAccountName": {
+    "title": "隐藏账号名称",
+    "body": "在 Akira 各处遮盖 PSN 账号名称和标识符，使截图更适合分享。",
+    "image": ""
+  },
+  "settings/runBenchmark": {
+    "title": "运行基准测试",
+    "body": "测量此 Switch 的 GHASH 加密吞吐量。",
+    "image": ""
+  },
+  "settings/flushTrophyCache": {
+    "title": "清除奖杯缓存",
+    "body": "删除已缓存的奖杯摘要、列表和详情。Akira 会在需要时重新获取。",
+    "image": ""
+  }
+}

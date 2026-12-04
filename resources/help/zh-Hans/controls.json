@@ -1,0 +1,17 @@
+{
+  "settings/sleepOnExit": {
+    "title": "退出时休眠",
+    "body": "离开远程游玩会话时让 PlayStation 主机进入休眠模式。",
+    "image": ""
+  },
+  "settings/connectedControllers": {
+    "title": "已连接的手柄",
+    "body": "打开每个手柄的输出、灯条、触觉反馈和震动设置。请先唤醒手柄，以便 Akira 检测到它。",
+    "image": ""
+  },
+  "settings/buttonMapping": {
+    "title": "按键映射",
+    "body": "打开远程游玩控制的按键映射界面。",
+    "image": ""
+  }
+}

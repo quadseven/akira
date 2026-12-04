@@ -1,35 +1,3 @@
-[submodule "library/borealis"]
-	path = library/borealis
-	url = https://github.com/quadseven/borealis.git
-[submodule "library/chiaki-ng"]
-	path = library/chiaki-ng
-	url = https://github.com/xlanor/chiaki-ng.git
-	branch = libnx
-[submodule "library/curl-libnx"]
-	path = library/curl-libnx
-	url = https://github.com/xlanor/curl.git
-	branch = libnx-vtls
-[submodule "references/wiliwili"]
-	path = references/wiliwili
-	url = https://github.com/xfangfang/wiliwili.git
-[submodule "references/chiaki-docker-switch"]
-	path = references/chiaki-docker-switch
-	url = https://github.com/xlanor/chiaki-docker-switch.git
-[submodule "references/switchfin"]
-	path = references/switchfin
-	url = https://github.com/dragonflylee/switchfin
-[submodule "references/moonlight-switch"]
-	path = references/moonlight-switch
-	url = https://github.com/XITRIX/Moonlight-Switch.git
-[submodule "references/nxmp"]
-	path = references/nxmp
-	url = https://github.com/proconsule/nxmp.git
-[submodule "references/deko3d"]
-	path = references/deko3d
-	url = https://github.com/devkitPro/deko3d.git
-[submodule "references/psn-api"]
-	path = references/psn-api
-	url = https://github.com/achievements-app/psn-api.git
 [submodule "library/tomlplusplus"]
 	path = library/tomlplusplus
 	url = https://github.com/marzer/tomlplusplus.git
@@ -39,14 +7,9 @@
 [submodule "library/lwip"]
 	path = library/lwip
 	url = https://github.com/lwip-tcpip/lwip.git
-[submodule "library/ffmpeg"]
-	path = library/ffmpeg
-	url = https://github.com/xlanor/FFmpeg.git
-	branch = ffmpeg-8.1
-[submodule "library/uam"]
-	path = library/uam
-	url = https://github.com/RSDuck/uam.git
-	branch = library-target
-[submodule "references/FidelityFX-FSR"]
-	path = references/FidelityFX-FSR
-	url = https://github.com/atyuwen/FidelityFX-FSR
+[submodule "library/libchiaki-core"]
+	path = library/libchiaki-core
+	url = git@github.com:chiaki-ng/chiaki-ng-core.git
+[submodule "library/arisa"]
+	path = library/arisa
+	url = https://github.com/xlanor/arisa.git
