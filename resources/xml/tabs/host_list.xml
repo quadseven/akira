@@ -10,6 +10,7 @@
 
     <brls:ScrollingFrame
         id="host/scroll"
+        scrollingBehavior="centered"
         width="auto"
         height="auto"
         grow="1.0">
@@ -32,10 +33,26 @@
                     text="@i18n/akira/hosts/title"
                     fontSize="24"/>
 
-                <brls:Button
-                    id="host/findRemoteBtn"
-                    text="@i18n/akira/hosts/find_remote"
-                    style="bordered"/>
+                <brls:Box
+                    width="auto"
+                    height="auto"
+                    axis="row"
+                    alignItems="center">
+
+                    <brls:Box
+                        id="host/chipSlot"
+                        width="auto"
+                        height="auto"
+                        axis="row"
+                        alignItems="center"
+                        marginRight="12"/>
+
+                    <brls:Button
+                        id="host/findRemoteBtn"
+                        text="@i18n/akira/hosts/find_remote"
+                        style="bordered"/>
+
+                </brls:Box>
 
             </brls:Box>
 
@@ -43,34 +60,38 @@
                 id="host/container"
                 width="auto"
                 height="auto"
+                axis="column"/>
+
+            <brls:Box
+                id="empty/message"
+                width="auto"
+                height="auto"
                 axis="column"
-                grow="1.0"/>
+                alignItems="center"
+                marginTop="20"
+                marginBottom="30"
+                visibility="gone">
+
+                <brls:Label
+                    text="@i18n/akira/hosts/no_consoles"
+                    fontSize="20"
+                    textColor="#888888"
+                    marginBottom="10"/>
+
+                <brls:Label
+                    text="@i18n/akira/hosts/no_consoles_hint"
+                    fontSize="14"
+                    textColor="#666666"/>
+            </brls:Box>
+
+            <brls:Box
+                id="host/railSlot"
+                width="auto"
+                height="auto"
+                axis="column"/>
 
         </brls:Box>
 
     </brls:ScrollingFrame>
-
-    <brls:Box
-        id="empty/message"
-        width="auto"
-        height="auto"
-        axis="column"
-        grow="1.0"
-        justifyContent="center"
-        alignItems="center"
-        paddingBottom="80"
-        visibility="gone">
-
-        <brls:Label
-            text="@i18n/akira/hosts/no_consoles"
-            fontSize="20"
-            textColor="#888888"
-            marginBottom="10"/>
-
-        <brls:Label
-            text="@i18n/akira/hosts/no_consoles_hint"
-            fontSize="14"
-            textColor="#666666"/>
-    </brls:Box>
 
 </brls:Box>

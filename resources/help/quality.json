@@ -1,0 +1,23 @@
+{
+  "settings/localResolution":    { "title": "Local resolution", "body": "Resolution requested on the local network. FSR choices request a lower source resolution and upscale it for display.", "image": "" },
+  "settings/localFps":           { "title": "Local frame rate", "body": "Maximum frame rate requested for local-network play. The console may send fewer frames.", "image": "" },
+  "settings/localBitrate":       { "title": "Local bitrate", "body": "Video bitrate requested on the local network, in 500-kbps steps. The console may deliver less.", "image": "" },
+  "settings/remoteResolution":   { "title": "Remote resolution", "body": "Resolution requested for direct internet Remote Play. FSR choices request a lower source resolution and upscale it for display.", "image": "" },
+  "settings/remoteFps":          { "title": "Remote frame rate", "body": "Maximum frame rate requested for direct internet Remote Play. The console may send fewer frames.", "image": "" },
+  "settings/remoteBitrate":      { "title": "Remote bitrate", "body": "Video bitrate requested for direct internet Remote Play, in 500-kbps steps. The console may deliver less.", "image": "" },
+  "settings/vpnResolution":      { "title": "VPN resolution", "body": "Resolution requested through Akira's WireGuard tunnel. FSR choices request a lower source resolution and upscale it for display.", "image": "" },
+  "settings/vpnFps":             { "title": "VPN frame rate", "body": "Maximum frame rate requested through Akira's WireGuard tunnel. The console may send fewer frames.", "image": "" },
+  "settings/vpnBitrate":         { "title": "VPN bitrate", "body": "Video bitrate requested through Akira's WireGuard tunnel, in 500-kbps steps. The console may deliver less.", "image": "" },
+  "settings/pscloudResolution":  { "title": "PS5 cloud resolution", "body": "Resolution requested from PS5 cloud streaming. The 1080p FSR choice requests 720p and upscales it for display.", "image": "" },
+  "settings/pscloudBitrate":     { "title": "PS5 cloud bitrate", "body": "Video bitrate requested from PS5 cloud streaming, in 500-kbps steps. The service may deliver less.", "image": "" },
+  "settings/psnowResolution":    { "title": "PS Now resolution", "body": "Resolution requested from PS Now streaming. The 1080p FSR choice requests 720p and upscales it for display.", "image": "" },
+  "settings/psnowBitrate":       { "title": "PS Now bitrate", "body": "Video bitrate requested from PS Now streaming, in 500-kbps steps. The service may deliver less.", "image": "" },
+  "settings/enableDithering":    { "title": "Dithering", "body": "Add subtle noise to reduce visible color banding in gradients.", "image": "" },
+  "settings/ditheringStrength":  { "title": "Dither strength", "body": "Set the amount of dithering noise from level 1 to 10.", "image": "" },
+  "settings/rcasEnabled":        { "title": "RCAS sharpening", "body": "Apply contrast-adaptive sharpening to the decoded image.", "image": "" },
+  "settings/rcasSharpness":      { "title": "RCAS strength", "body": "Set sharpening in 5-percentage-point steps. High values can emphasize compression artifacts.", "image": "" },
+  "settings/zeroCopy":           { "title": "Zero-copy video", "body": "The hardware decoder writes each frame straight into memory the GPU draws from, instead of copying every frame. Off by default: on some consoles this has caused a black screen during streams, and the cause is not known yet.", "image": "" },
+  "settings/rendererChoice":     { "title": "Renderer", "body": "Choose the graphics API for the app and the stream. The change applies after akira restarts. If drako3d cannot start, akira falls back to Vulkan.", "image": "" },
+  "settings/streamProfile": { "title": "Stream settings for", "body": "Choose which connection these picture settings apply to: your home network, or Remote Play over the internet.", "image": "" },
+  "settings/upscaleTarget": { "title": "Upscale to", "body": "The size FSR upscales to. akira asks the console for a lower resolution and fills the rest. On Switch 2, 1440p and 2160p are available for a 4K TV.", "image": "" }
+}

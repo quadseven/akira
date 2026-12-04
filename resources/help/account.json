@@ -1,0 +1,42 @@
+{
+  "settings/companionPort": {
+    "title": "Pairing port",
+    "body": "Port this Switch listens on for pairing pushes from the companion app.",
+    "image": ""
+  },
+  "settings/pairBtn": {
+    "title": "Pair with companion",
+    "body": "Show a 4-digit code and wait for the desktop companion to push your PSN credentials over the network.",
+    "image": ""
+  },
+  "settings/revealCredentials": {
+    "title": "Reveal secrets",
+    "body": "Unmask the stored account identifiers and authentication tokens on this page.",
+    "image": ""
+  },
+  "settings/psnAccountId": {
+    "title": "PSN account ID",
+    "body": "Your PlayStation Network account identifier.",
+    "image": ""
+  },
+  "settings/psnOnlineId": {
+    "title": "Online ID",
+    "body": "The PSN online ID linked to your credentials.",
+    "image": ""
+  },
+  "settings/clearPsnBtn": {
+    "title": "Clear credentials",
+    "body": "Remove access, refresh, SSO, and NPSSO tokens for the current profile. Account identifiers and console registrations remain.",
+    "image": ""
+  },
+  "settings/refreshTokenBtn": {
+    "title": "Refresh token",
+    "body": "Renew PSN access credentials using the stored refresh token or NPSSO data.",
+    "image": ""
+  },
+  "settings/trophiesEnabled": {
+    "title": "Show trophy page",
+    "body": "When on, press L to view this account's trophies. Turn off to hide the trophy page entirely.",
+    "image": ""
+  }
+}

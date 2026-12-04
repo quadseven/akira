@@ -1,0 +1,261 @@
+name: Build and Release (Switch)
+
+on:
+  push:
+    tags:
+      - '*'
+      - '!docker-*'
+
+permissions: read-all
+
+jobs:
+  build:
+    if: github.repository == 'chiaki-ng/akira'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          submodules: recursive
+
+      - name: Derive version and channel from tag
+        id: version
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          CORE=$(sed -n 's/^set(AKIRA_VERSION_NX "\(.*\)")$/\1/p' cmake/version.cmake)
+
+          TAG_VERSION="${TAG#v}"
+          PRERELEASE=""
+          CHANNEL="stable"
+          if [[ "$TAG_VERSION" == *-* ]]; then
+            PRERELEASE="${TAG_VERSION#*-}"
+            CHANNEL="rc"
+          fi
+
+          if [ "${TAG_VERSION%%-*}" != "$CORE" ]; then
+            echo "::error::Tag ${TAG} core ${TAG_VERSION%%-*} does not match cmake/version.cmake ${CORE}"
+            exit 1
+          fi
+
+          echo "version=${TAG_VERSION}" >> $GITHUB_OUTPUT
+          echo "core=${CORE}" >> $GITHUB_OUTPUT
+          echo "prerelease=${PRERELEASE}" >> $GITHUB_OUTPUT
+          echo "channel=${CHANNEL}" >> $GITHUB_OUTPUT
+          echo "Detected version: ${TAG_VERSION} (channel: ${CHANNEL})"
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Name the builder image
+        id: image
+        run: echo "tag=$(make -s image-tag-nx)" >> "$GITHUB_OUTPUT"
+
+      - name: Build the builder image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: docker/nx/Dockerfile
+          load: true
+          tags: ${{ steps.image.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build Akira
+        env:
+          BUILD_CHANNEL: ${{ steps.version.outputs.channel }}
+          VERSION_PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: make build-arisa-nx CLOUD=false
+
+      - name: Upload NRO artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: akira-nro
+          path: build/arisa-nx/akira.nro
+
+      - name: Upload ELF artifact (debug symbols)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: akira-elf
+          path: build/arisa-nx/akira.elf
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      channel: ${{ steps.version.outputs.channel }}
+
+  build-companion:
+    if: github.repository == 'chiaki-ng/akira'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: akira-companion-linux-amd64
+            tags: webkit2_41
+          - os: macos-latest
+            artifact: akira-companion-darwin-arm64
+            tags: ''
+          - os: windows-latest
+            artifact: akira-companion-windows-amd64
+            tags: ''
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.25'
+          cache-dependency-path: apps/akira-companion/go.sum
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
+
+      - name: Install Linux WebKit dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+
+      - name: Install Wails CLI
+        shell: bash
+        run: |
+          go install github.com/wailsapp/wails/v2/cmd/wails@v2.13.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Build companion app
+        working-directory: apps/akira-companion
+        shell: bash
+        run: |
+          if [ -n "${{ matrix.tags }}" ]; then
+            wails build -clean -tags "${{ matrix.tags }}"
+          else
+            wails build -clean
+          fi
+
+      - name: Package artifact
+        working-directory: apps/akira-companion
+        shell: bash
+        run: |
+          mkdir -p dist
+          case "$RUNNER_OS" in
+            Linux)   cp build/bin/akira-companion dist/${{ matrix.artifact }} ;;
+            Windows) cp build/bin/akira-companion.exe dist/${{ matrix.artifact }}.exe ;;
+            macOS)   ( cd build/bin && zip -r -y ../../dist/${{ matrix.artifact }}.zip akira-companion.app ) ;;
+          esac
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: apps/akira-companion/dist/*
+
+  release:
+    needs: [build, build-companion]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download akira-nro artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: akira-nro
+
+      - name: Download akira-elf artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: akira-elf
+
+      - name: Download companion artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: akira-companion-*
+          merge-multiple: true
+
+      - name: Package NRO for SD card
+        run: |
+          mkdir -p switch
+          cp akira.nro switch/akira.nro
+          zip -r akira-${{ needs.build.outputs.version }}.zip switch/
+
+      - name: Generate update feed (SHA256SUMS + manifest.json)
+        run: |
+          SHA256=$(sha256sum akira.nro | cut -d' ' -f1)
+          SIZE=$(stat -c%s akira.nro)
+          echo "${SHA256}  akira.nro" > SHA256SUMS
+          NRO_URL="https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/akira.nro"
+          NOTES_URL="https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}"
+          cat > manifest.json <<EOF
+          {
+            "version": "${{ needs.build.outputs.version }}",
+            "channel": "${{ needs.build.outputs.channel }}",
+            "tag": "${{ github.ref_name }}",
+            "nro_url": "${NRO_URL}",
+            "sha256": "${SHA256}",
+            "size": ${SIZE},
+            "notes_url": "${NOTES_URL}"
+          }
+          EOF
+          cat manifest.json
+
+      - name: Compose release body
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          CHANNEL: ${{ needs.build.outputs.channel }}
+        run: |
+          NOTES=$(gh release view "$TAG" --repo "$REPO" --json body -q .body 2>/dev/null || true)
+          NOTES=$(printf '%s\n' "$NOTES" | sed '/^<!-- akira-banner -->$/,/^<!-- \/akira-banner -->$/d' | sed '/^<!-- akira-footer -->$/,/^<!-- \/akira-footer -->$/d')
+          {
+            if [ "$CHANNEL" = "rc" ]; then
+              echo "<!-- akira-banner -->"
+              echo "## Read this first"
+              echo ""
+              echo "- **This is a release candidate and may contain bugs.**"
+              echo "- **Testers may wish to back up their configs before applying this release.**"
+              echo ""
+              echo "<!-- /akira-banner -->"
+            fi
+            echo "<!-- akira-footer -->"
+            echo "Please read the [README](https://github.com/${REPO}#readme) and the [documentation](https://chiaki-ng.github.io/akira) before getting started."
+            echo ""
+            echo "For issues, please reach out in [![chiaki-ng discord](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Fv10%2Finvites%2FtAMbRuwXDH%3Fwith_counts%3Dtrue&query=%24.approximate_member_count&label=chiaki-ng%20discord&logo=discord&color=5865F2)](https://discord.gg/tAMbRuwXDH) and prepare to submit logs when asked."
+            echo ""
+            echo "For Switch 2 builds, please go to the [akira-ounce releases](https://github.com/chiaki-ng/akira-ounce/releases/latest)."
+            echo ""
+            echo "---"
+            echo ""
+            echo "<!-- /akira-footer -->"
+            if [ -n "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ]; then
+              printf '%s\n' "$NOTES"
+            fi
+          } > RELEASE_BODY.md
+          cat RELEASE_BODY.md
+
+      - name: Create Release
+        uses: softprops/action-gh-release@b25b93d384199fc0fc8c2e126b2d937a0cbeb2ae # v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: |
+            akira-${{ needs.build.outputs.version }}.zip
+            akira.nro
+            akira.elf
+            akira-companion-*
+            SHA256SUMS
+            manifest.json
+          generate_release_notes: false
+          draft: false
+          prerelease: ${{ needs.build.outputs.channel == 'rc' }}
+          body_path: RELEASE_BODY.md
