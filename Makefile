@@ -395,8 +395,8 @@ crash: platform
 	else \
 		printf "$(YELLOW)[!]$(NC) Provide SWITCH_IP or LOG\n"; \
 		echo ""; \
-		echo "  make crash SWITCH_IP=192.168.1.5"; \
-		echo "  make crash SWITCH_IP=192.168.1.5 FTP_PORT=5000"; \
+		echo "  make crash SWITCH_IP=192.0.2.50"; \
+		echo "  make crash SWITCH_IP=192.0.2.50 FTP_PORT=5000"; \
 		echo "  make crash LOG=01785002094_010015f005c8e000.log"; \
 		echo ""; \
 		echo "Requires sys-ftpd running on the Switch."; \
